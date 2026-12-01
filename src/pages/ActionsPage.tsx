@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { ArrowRightCircle, Check, Edit3, XCircle } from 'lucide-react';
+import { ArrowRightCircle, Check, Edit3, XCircle } from '@/components/ui/Icons';
 import { useNavigate } from 'react-router-dom';
 import { api } from '@/services/api';
 import { useAppContext } from '@/context/AppContext';

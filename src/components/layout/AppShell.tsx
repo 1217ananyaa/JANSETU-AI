@@ -23,7 +23,7 @@ import {
   Sparkles,
   Sun,
   X,
-} from 'lucide-react';
+} from '@/components/ui/Icons';
 import { useAppContext } from '@/context/AppContext';
 import { Button, StatusBadge } from '@/components/ui/Primitives';
 import { JudgeDemoTour } from '@/components/intelligence/JudgeDemoTour';

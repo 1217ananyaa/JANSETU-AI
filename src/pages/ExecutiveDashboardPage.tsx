@@ -12,7 +12,7 @@ import {
   XAxis,
   YAxis,
 } from 'recharts';
-import { ArrowUpRight, Sparkles } from 'lucide-react';
+import { ArrowUpRight, Sparkles } from '@/components/ui/Icons';
 import { api } from '@/services/api';
 import { useAppContext } from '@/context/AppContext';
 import { GlobalFilterBar } from '@/components/dashboard/GlobalFilterBar';

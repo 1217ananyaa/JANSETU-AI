@@ -1,6 +1,6 @@
 import React, { useRef, useState } from 'react';
 import { useMutation } from '@tanstack/react-query';
-import { Mic, MicOff, ShieldCheck, Sparkles, Square } from 'lucide-react';
+import { Mic, MicOff, ShieldCheck, Sparkles, Square } from '@/components/ui/Icons';
 import { api } from '@/services/api';
 import { useAppContext } from '@/context/AppContext';
 import {

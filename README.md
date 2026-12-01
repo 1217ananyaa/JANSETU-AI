@@ -23,7 +23,7 @@ flowchart LR
     API --> UI[React + Vite + Tailwind Bilingual UI<br/>15 Pages + Guided Judge Demo]
 ```
 
-See [docs/ARCHITECTURE.md](./docs/ARCHITECTURE.md) for full database/store schema, security controls, and API documentation, and [docs/github-actions-ci.yml](./docs/github-actions-ci.yml) for the GitHub Actions CI template.
+See [docs/ARCHITECTURE.md](./docs/ARCHITECTURE.md) for full database/store schema, security controls, and API documentation.
 
 ---
 

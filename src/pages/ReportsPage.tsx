@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { Download, Printer } from 'lucide-react';
+import { Download, Printer } from '@/components/ui/Icons';
 import { MP_DISTRICTS, SERVICE_TAXONOMY } from '@shared/constants';
 import { toCsv } from '@shared/csv';
 import { buildSimplePdfBlob } from '@/utils/pdf';

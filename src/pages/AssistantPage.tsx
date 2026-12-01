@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { useMutation } from '@tanstack/react-query';
-import { Bot, RotateCcw, Send } from 'lucide-react';
+import { Bot, RotateCcw, Send } from '@/components/ui/Icons';
 import { api } from '@/services/api';
 import { useAppContext } from '@/context/AppContext';
 import {

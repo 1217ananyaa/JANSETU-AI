@@ -1,6 +1,6 @@
 import React from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Check, Eye, PlusCircle, XCircle } from 'lucide-react';
+import { Check, Eye, PlusCircle, XCircle } from '@/components/ui/Icons';
 import { api } from '@/services/api';
 import { useAppContext } from '@/context/AppContext';
 import {

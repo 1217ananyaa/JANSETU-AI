@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Check, Edit3, GitMerge, Scissors, XCircle } from 'lucide-react';
+import { Check, Edit3, GitMerge, Scissors, XCircle } from '@/components/ui/Icons';
 import { api } from '@/services/api';
 import { useAppContext } from '@/context/AppContext';
 import {

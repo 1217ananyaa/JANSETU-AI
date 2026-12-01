@@ -1,6 +1,6 @@
 import React from 'react';
 import { useNavigate } from 'react-router-dom';
-import { ChevronLeft, ChevronRight, Play, RotateCcw, Sparkles, X } from 'lucide-react';
+import { ChevronLeft, ChevronRight, Play, RotateCcw, Sparkles, X } from '@/components/ui/Icons';
 import { useAppContext } from '@/context/AppContext';
 import { Button, StatusBadge } from '@/components/ui/Primitives';
 

@@ -8,7 +8,7 @@ import {
   Table2,
   BarChart3,
   X,
-} from 'lucide-react';
+} from '@/components/ui/Icons';
 import { cn } from '@/utils/cn';
 
 export const Card: React.FC<{

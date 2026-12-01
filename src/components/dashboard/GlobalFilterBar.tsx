@@ -1,5 +1,5 @@
 import React from 'react';
-import { Filter, RotateCcw } from 'lucide-react';
+import { Filter, RotateCcw } from '@/components/ui/Icons';
 import { MP_DISTRICTS, SERVICE_TAXONOMY } from '@shared/constants';
 import { useAppContext } from '@/context/AppContext';
 import { Button, Card } from '@/components/ui/Primitives';

@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Download, Plus, Search, Upload } from 'lucide-react';
+import { Download, Plus, Search, Upload } from '@/components/ui/Icons';
 import { MP_DISTRICTS, SERVICE_TAXONOMY } from '@shared/constants';
 import type { GrievanceRecord } from '@shared/types';
 import { api, buildFilterParams } from '@/services/api';
