@@ -1,3 +1,4 @@
+import type { CreateGrievanceInput } from '@shared/grievanceOps';
 import type {
   AnalyzerResult,
   AuditLogEntry,
@@ -83,16 +84,7 @@ export const api = {
       localDemoApi.getGrievances(filters, page, pageSize, sortBy, sortDir),
     );
   },
-  createGrievance: (payload: {
-    description: string;
-    district: string;
-    zone?: string;
-    department?: string;
-    serviceCategory?: string;
-    subcategory?: string;
-    priority?: string;
-    isRepeat?: boolean;
-  }) =>
+  createGrievance: (payload: CreateGrievanceInput) =>
     requestWithFallback<{ record: GrievanceRecord; redactionCount: number }>(
       '/api/grievances',
       { method: 'POST', body: JSON.stringify(payload) },

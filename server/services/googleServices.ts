@@ -400,6 +400,65 @@ export async function transcribeAudioWithGoogle(
   }
 }
 
+/**
+ * Generates semantic text embeddings via Google Gemini `text-embedding-004` when
+ * configured, returning null so deterministic TF-IDF cosine similarity takes over cleanly.
+ */
+export async function embedTextWithGemini(
+  text: string,
+  config: ServerConfig,
+): Promise<number[] | null> {
+  if (!config.geminiApiKey) return null;
+  try {
+    const safeText = redactPII(sanitizeUntrustedText(text).sanitized).redactedText;
+    const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(config.geminiEmbeddingModel)}:embedContent?key=${encodeURIComponent(config.geminiApiKey)}`;
+    const resp = await fetch(url, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        content: { parts: [{ text: safeText }] },
+      }),
+    });
+    if (!resp.ok) return null;
+    const data = (await resp.json()) as { embedding?: { values?: number[] } };
+    return Array.isArray(data.embedding?.values) ? data.embedding.values : null;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Translates departmental notes using Google Cloud Translation v2 when configured.
+ */
+export async function translateTextWithGoogle(
+  text: string,
+  target: 'en' | 'hi',
+  config: ServerConfig,
+): Promise<{ translatedText: string; mode: 'live_google_translate' | 'fallback' }> {
+  const safeText = redactPII(sanitizeUntrustedText(text).sanitized).redactedText;
+  if (!config.googleTranslateApiKey) {
+    return { translatedText: safeText, mode: 'fallback' };
+  }
+  try {
+    const resp = await fetch(
+      `https://translation.googleapis.com/language/translate/v2?key=${encodeURIComponent(config.googleTranslateApiKey)}`,
+      {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ q: safeText, target }),
+      },
+    );
+    if (!resp.ok) return { translatedText: safeText, mode: 'fallback' };
+    const data = (await resp.json()) as {
+      data?: { translations?: Array<{ translatedText?: string }> };
+    };
+    const translated = data.data?.translations?.[0]?.translatedText ?? safeText;
+    return { translatedText: translated, mode: 'live_google_translate' };
+  } catch {
+    return { translatedText: safeText, mode: 'fallback' };
+  }
+}
+
 export function getGoogleIntegrationsStatus(config: ServerConfig): GoogleServiceIntegration[] {
   const geminiConfigured = Boolean(config.geminiApiKey);
   const mapsConfigured = config.googleMapsClientKeyConfigured;

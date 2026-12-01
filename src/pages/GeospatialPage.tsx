@@ -1,5 +1,6 @@
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
+import { useNavigate } from 'react-router-dom';
 import { MP_DISTRICTS, SERVICE_TAXONOMY } from '@shared/constants';
 import { api } from '@/services/api';
 import { useAppContext } from '@/context/AppContext';
@@ -12,13 +13,32 @@ import {
   SkeletonBlock,
   StatusBadge,
 } from '@/components/ui/Primitives';
-import { useNavigate } from 'react-router-dom';
 
+interface GoogleMapsGlobal {
+  maps?: {
+    Map: new (
+      el: HTMLElement,
+      opts: { center: { lat: number; lng: number }; zoom: number },
+    ) => unknown;
+    Circle: new (opts: Record<string, unknown>) => {
+      addListener: (event: string, cb: () => void) => void;
+    };
+  };
+}
+
+/**
+ * Geospatial Intelligence dashboard displaying aggregated Madhya Pradesh district
+ * grievance density and hotspots via Google Maps Platform or offline SVG fallback.
+ */
 export const GeospatialPage: React.FC = () => {
   const { t, setFilters } = useAppContext();
   const navigate = useNavigate();
   const [department, setDepartment] = useState('All');
   const [selectedDistrict, setSelectedDistrict] = useState('Bhopal');
+  const [googleMapReady, setGoogleMapReady] = useState(false);
+  const mapRef = useRef<HTMLDivElement | null>(null);
+
+  const mapsApiKey = import.meta.env.VITE_GOOGLE_MAPS_API_KEY as string | undefined;
 
   const dashQuery = useQuery({
     queryKey: ['geo-dashboard', department],
@@ -29,6 +49,53 @@ export const GeospatialPage: React.FC = () => {
     queryKey: ['integrations-status'],
     queryFn: api.getIntegrationsStatus,
   });
+
+  useEffect(() => {
+    if (!mapsApiKey || !mapRef.current || !dashQuery.data) return;
+
+    const initMap = () => {
+      const g = (window as unknown as { google?: GoogleMapsGlobal }).google;
+      if (!g?.maps || !mapRef.current) return;
+      const map = new g.maps.Map(mapRef.current, {
+        center: { lat: 23.4733, lng: 77.9479 },
+        zoom: 6,
+      });
+      for (const d of dashQuery.data.districtDistribution) {
+        if (d.suppressed) continue;
+        const color =
+          d.repeatRatePct >= 44 ? '#EF4444' : d.repeatRatePct >= 36 ? '#F59E0B' : '#2563EB';
+        const circle = new g.maps.Circle({
+          strokeColor: color,
+          strokeOpacity: 0.9,
+          strokeWeight: 2,
+          fillColor: color,
+          fillOpacity: 0.35,
+          map,
+          center: { lat: d.lat, lng: d.lng },
+          radius: 18000 + d.total * 90,
+        });
+        circle.addListener('click', () => setSelectedDistrict(d.district));
+      }
+      setGoogleMapReady(true);
+    };
+
+    const existingScript = document.querySelector<HTMLScriptElement>('script[data-jansetu-gmaps]');
+    if ((window as unknown as { google?: GoogleMapsGlobal }).google?.maps) {
+      initMap();
+      return;
+    }
+    if (!existingScript) {
+      const script = document.createElement('script');
+      script.src = `https://maps.googleapis.com/maps/api/js?key=${encodeURIComponent(mapsApiKey)}`;
+      script.async = true;
+      script.defer = true;
+      script.dataset.jansetuGmaps = '1';
+      script.onload = initMap;
+      document.head.appendChild(script);
+    } else {
+      existingScript.addEventListener('load', initMap);
+    }
+  }, [mapsApiKey, dashQuery.data]);
 
   if (dashQuery.isLoading) return <SkeletonBlock className="h-96 w-full" />;
   if (dashQuery.isError || !dashQuery.data) {
@@ -45,7 +112,11 @@ export const GeospatialPage: React.FC = () => {
       <PageHeader
         title={t.nav.geospatial}
         subtitle="District-level aggregated grievance density and repeat-complaint hotspots across Madhya Pradesh (no private citizen locations displayed)."
-        badge={mapsIntegration?.mode === 'live' ? 'Google Maps Live + GeoJSON' : 'Demo District Map Fallback'}
+        badge={
+          googleMapReady || mapsIntegration?.mode === 'live'
+            ? 'Google Maps Live + Aggregated Hotspots'
+            : 'Demo District Map Fallback'
+        }
         actions={
           <select
             aria-label="Filter map by department"
@@ -75,80 +146,95 @@ export const GeospatialPage: React.FC = () => {
               Madhya Pradesh District Hotspot Intelligence Map
             </h2>
             <StatusBadge
-              tone={mapsIntegration?.mode === 'live' ? 'success' : 'info'}
+              tone={googleMapReady ? 'success' : 'info'}
               label={
-                mapsIntegration?.mode === 'live'
-                  ? 'Google Maps Key Configured'
+                googleMapReady
+                  ? 'Google Maps Platform Active'
                   : 'Local SVG District Fallback (Demo Data)'
               }
             />
           </div>
 
-          {/* Interactive SVG MP Map */}
-          <div className="relative overflow-hidden rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] p-3 dark:border-slate-800 dark:bg-slate-950">
-            <svg
-              viewBox="0 0 100 78"
-              className="h-80 w-full"
-              role="img"
-              aria-label="Interactive Madhya Pradesh district grievance hotspot map"
-            >
-              {/* Stylized MP State Boundary Polygon */}
-              <polygon
-                points="15,48 22,38 35,34 45,10 54,12 58,28 72,30 88,35 84,52 72,62 56,64 42,68 25,70 14,60"
-                fill="#E2E8F0"
-                fillOpacity="0.45"
-                stroke="#64748B"
-                strokeWidth="0.6"
-              />
-              {MP_DISTRICTS.map((meta) => {
-                const stat = districts.find((d) => d.district === meta.name);
-                const total = stat?.total ?? 0;
-                const ratio = total / maxTotal;
-                const radius = 2.2 + ratio * 3.4;
-                const isSelected = selected?.district === meta.name;
-                const fill =
-                  (stat?.repeatRatePct ?? 0) >= 44
-                    ? '#EF4444'
-                    : (stat?.repeatRatePct ?? 0) >= 36
-                      ? '#F59E0B'
-                      : '#2563EB';
+          {mapsApiKey ? (
+            <div
+              ref={mapRef}
+              className="h-80 w-full rounded-xl border border-[#E2E8F0] dark:border-slate-800"
+              aria-label="Live Google Map of Madhya Pradesh grievance hotspots"
+            />
+          ) : (
+            <div className="relative overflow-hidden rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] p-3 dark:border-slate-800 dark:bg-slate-950">
+              <svg
+                viewBox="0 0 100 78"
+                className="h-80 w-full"
+                role="img"
+                aria-label="Interactive Madhya Pradesh district grievance hotspot map"
+              >
+                <polygon
+                  points="15,48 22,38 35,34 45,10 54,12 58,28 72,30 88,35 84,52 72,62 56,64 42,68 25,70 14,60"
+                  fill="#E2E8F0"
+                  fillOpacity="0.45"
+                  stroke="#475569"
+                  strokeWidth="0.6"
+                />
+                {MP_DISTRICTS.map((meta) => {
+                  const stat = districts.find((d) => d.district === meta.name);
+                  const total = stat?.total ?? 0;
+                  const ratio = total / maxTotal;
+                  const radius = 2.2 + ratio * 3.4;
+                  const isSelected = selected?.district === meta.name;
+                  const fill =
+                    (stat?.repeatRatePct ?? 0) >= 44
+                      ? '#EF4444'
+                      : (stat?.repeatRatePct ?? 0) >= 36
+                        ? '#F59E0B'
+                        : '#2563EB';
 
-                return (
-                  <g
-                    key={meta.name}
-                    onClick={() => setSelectedDistrict(meta.name)}
-                    className="cursor-pointer"
-                  >
-                    <circle
-                      cx={meta.mapX}
-                      cy={meta.mapY}
-                      r={radius + 1.8}
-                      fill={fill}
-                      fillOpacity={0.2}
-                    />
-                    <circle
-                      cx={meta.mapX}
-                      cy={meta.mapY}
-                      r={radius}
-                      fill={fill}
-                      stroke={isSelected ? '#0F172A' : '#FFFFFF'}
-                      strokeWidth={isSelected ? 0.9 : 0.4}
-                    />
-                    <text
-                      x={meta.mapX}
-                      y={meta.mapY - radius - 1.2}
-                      textAnchor="middle"
-                      fontSize="2.7"
-                      fontWeight={isSelected ? '700' : '600'}
-                      fill="#0F172A"
+                  return (
+                    <g
+                      key={meta.name}
+                      role="button"
+                      tabIndex={0}
+                      aria-label={`Select ${meta.name} district (${total} grievances)`}
+                      onClick={() => setSelectedDistrict(meta.name)}
+                      onKeyDown={(e) => {
+                        if (e.key === 'Enter' || e.key === ' ') {
+                          e.preventDefault();
+                          setSelectedDistrict(meta.name);
+                        }
+                      }}
+                      className="cursor-pointer"
                     >
-                      {meta.name}
-                    </text>
-                  </g>
-                );
-              })}
-            </svg>
-          </div>
+                      <circle
+                        cx={meta.mapX}
+                        cy={meta.mapY}
+                        r={radius + 1.8}
+                        fill={fill}
+                        fillOpacity={0.2}
+                      />
+                      <circle
+                        cx={meta.mapX}
+                        cy={meta.mapY}
+                        r={radius}
+                        fill={fill}
+                        stroke={isSelected ? '#0F172A' : '#FFFFFF'}
+                        strokeWidth={isSelected ? 0.9 : 0.4}
+                      />
+                      <text
+                        x={meta.mapX}
+                        y={meta.mapY - radius - 1.2}
+                        textAnchor="middle"
+                        fontSize="2.7"
+                        fontWeight={isSelected ? '700' : '600'}
+                        fill="#0F172A"
+                      >
+                        {meta.name}
+                      </text>
+                    </g>
+                  );
+                })}
+              </svg>
+            </div>
+          )}
         </Card>
 
         <div className="space-y-4 lg:col-span-5">
@@ -178,7 +264,7 @@ export const GeospatialPage: React.FC = () => {
                 </div>
                 <div className="rounded-lg bg-[#F5F7FA] p-3 dark:bg-slate-900">
                   <dt className="text-[#475569]">Reopened Cases</dt>
-                  <dd className="mt-1 text-xl font-bold text-[#F59E0B]">
+                  <dd className="mt-1 text-xl font-bold text-[#B45309] dark:text-amber-400">
                     {selected.suppressed ? 'Suppressed' : selected.reopened}
                   </dd>
                 </div>
@@ -208,12 +294,23 @@ export const GeospatialPage: React.FC = () => {
             </h3>
             <div className="max-h-60 overflow-auto text-xs">
               <table className="w-full text-left">
+                <caption className="sr-only">
+                  District-level comparison of grievance totals, repeat rate, and top category
+                </caption>
                 <thead className="border-b border-[#E2E8F0] dark:border-slate-700">
                   <tr>
-                    <th className="py-1.5">District</th>
-                    <th className="py-1.5">Total</th>
-                    <th className="py-1.5">Repeat %</th>
-                    <th className="py-1.5">Top Category</th>
+                    <th scope="col" className="py-1.5">
+                      District
+                    </th>
+                    <th scope="col" className="py-1.5">
+                      Total
+                    </th>
+                    <th scope="col" className="py-1.5">
+                      Repeat %
+                    </th>
+                    <th scope="col" className="py-1.5">
+                      Top Category
+                    </th>
                   </tr>
                 </thead>
                 <tbody>

@@ -36,6 +36,7 @@ export const GrievanceExplorerPage: React.FC = () => {
   const [newZone, setNewZone] = useState(MP_DISTRICTS[0]!.zones[0]!);
   const [newCategory, setNewCategory] = useState('Water supply');
   const [importFormat, setImportFormat] = useState<'csv' | 'json'>('csv');
+  const [replaceExisting, setReplaceExisting] = useState(false);
   const [importText, setImportText] = useState(
     'id,description,district,serviceCategory,status,priority\nDEMO-901,"Low water pressure in Kolar zone for 4 days",Bhopal,Water supply,Open,High\nDEMO-902,"Invalid row missing description",Bhopal,Water supply,Open,Low',
   );
@@ -188,13 +189,26 @@ export const GrievanceExplorerPage: React.FC = () => {
         <Card className="overflow-hidden p-0">
           <div className="overflow-x-auto">
             <table className="w-full text-left text-xs">
+              <caption className="sr-only">
+                Filtered de-identified CM Helpline 181 grievance records
+              </caption>
               <thead className="border-b border-[#E2E8F0] bg-[#F5F7FA] text-[#475569] dark:border-slate-800 dark:bg-slate-900/60 dark:text-slate-300">
                 <tr>
-                  <th className="px-4 py-3">ID & Date</th>
-                  <th className="px-4 py-3">Redacted Narrative</th>
-                  <th className="px-4 py-3">District & Dept</th>
-                  <th className="px-4 py-3">Status & Signals</th>
-                  <th className="px-4 py-3">Cluster & Confidence</th>
+                  <th scope="col" className="px-4 py-3">
+                    ID &amp; Date
+                  </th>
+                  <th scope="col" className="px-4 py-3">
+                    Redacted Narrative
+                  </th>
+                  <th scope="col" className="px-4 py-3">
+                    District &amp; Dept
+                  </th>
+                  <th scope="col" className="px-4 py-3">
+                    Status &amp; Signals
+                  </th>
+                  <th scope="col" className="px-4 py-3">
+                    Cluster &amp; Confidence
+                  </th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-[#E2E8F0] dark:divide-slate-800">
@@ -497,8 +511,25 @@ export const GrievanceExplorerPage: React.FC = () => {
               className="w-full rounded-lg border border-[#E2E8F0] p-2 font-mono text-xs dark:border-slate-700 dark:bg-slate-900"
             />
           </div>
+          <label className="flex cursor-pointer items-center gap-2 text-xs">
+            <input
+              type="checkbox"
+              checked={replaceExisting}
+              onChange={(e) => setReplaceExisting(e.target.checked)}
+              className="h-4 w-4"
+            />
+            <span>
+              Replace existing operational synthetic dataset (keeps isolated evaluation split)
+            </span>
+          </label>
           <Button
-            onClick={() => importMutation.mutate({ format: importFormat, content: importText })}
+            onClick={() =>
+              importMutation.mutate({
+                format: importFormat,
+                content: importText,
+                replaceExisting,
+              })
+            }
             disabled={importMutation.isPending}
           >
             {importMutation.isPending ? 'Validating & Importing...' : 'Validate & Import'}

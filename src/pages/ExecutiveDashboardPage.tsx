@@ -268,13 +268,24 @@ export const ExecutiveDashboardPage: React.FC = () => {
           table={
             <div className="max-h-72 overflow-auto">
               <table className="w-full text-left text-xs">
+                <caption className="sr-only">Weekly grievance and repeat trend data</caption>
                 <thead className="border-b border-[#E2E8F0] dark:border-slate-700">
                   <tr>
-                    <th className="py-2">Week</th>
-                    <th className="py-2">Total</th>
-                    <th className="py-2">Repeats</th>
-                    <th className="py-2">Reopened</th>
-                    <th className="py-2">Resolved</th>
+                    <th scope="col" className="py-2">
+                      Week
+                    </th>
+                    <th scope="col" className="py-2">
+                      Total
+                    </th>
+                    <th scope="col" className="py-2">
+                      Repeats
+                    </th>
+                    <th scope="col" className="py-2">
+                      Reopened
+                    </th>
+                    <th scope="col" className="py-2">
+                      Resolved
+                    </th>
                   </tr>
                 </thead>
                 <tbody>
@@ -322,12 +333,21 @@ export const ExecutiveDashboardPage: React.FC = () => {
           table={
             <div className="max-h-72 overflow-auto">
               <table className="w-full text-left text-xs">
+                <caption className="sr-only">Department volume and repeat complaint breakdown</caption>
                 <thead className="border-b border-[#E2E8F0] dark:border-slate-700">
                   <tr>
-                    <th className="py-2">Department</th>
-                    <th className="py-2">Total</th>
-                    <th className="py-2">Repeats</th>
-                    <th className="py-2">Repeat %</th>
+                    <th scope="col" className="py-2">
+                      Department
+                    </th>
+                    <th scope="col" className="py-2">
+                      Total
+                    </th>
+                    <th scope="col" className="py-2">
+                      Repeats
+                    </th>
+                    <th scope="col" className="py-2">
+                      Repeat %
+                    </th>
                   </tr>
                 </thead>
                 <tbody>

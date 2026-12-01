@@ -1,5 +1,5 @@
-import React, { useState } from 'react';
-import { NavLink, useNavigate } from 'react-router-dom';
+import React, { useEffect, useState } from 'react';
+import { NavLink, useLocation, useNavigate } from 'react-router-dom';
 import {
   Activity,
   AlertTriangle,
@@ -52,6 +52,7 @@ export const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) 
   const [collapsed, setCollapsed] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
   const navigate = useNavigate();
+  const location = useLocation();
 
   const navGroups: Array<{ title: string; items: NavItem[] }> = [
     {
@@ -92,6 +93,14 @@ export const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) 
       ],
     },
   ];
+
+  const routeLabel =
+    navGroups.flatMap((g) => g.items).find((i) => i.to === location.pathname)?.label ??
+    t.nav.dashboard;
+
+  useEffect(() => {
+    document.title = `${routeLabel} — ${t.brandName}`;
+  }, [routeLabel, t.brandName]);
 
   const startTour = () => {
     setDemoStep(0);
@@ -320,6 +329,9 @@ export const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) 
         </header>
 
         <main id="main-content" className="mx-auto w-full min-w-0 max-w-[1440px] flex-1 p-4 lg:p-6">
+          <div className="sr-only" aria-live="polite">
+            {routeLabel}
+          </div>
           {children}
         </main>
       </div>

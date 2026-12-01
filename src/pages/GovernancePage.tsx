@@ -202,13 +202,24 @@ export const GovernancePage: React.FC = () => {
         </h2>
         <div className="max-h-64 overflow-auto text-xs">
           <table className="w-full text-left">
+            <caption className="sr-only">Recent security and governance audit log entries</caption>
             <thead className="border-b border-[#E2E8F0] text-[#475569] dark:border-slate-700">
               <tr>
-                <th className="py-2">Timestamp</th>
-                <th className="py-2">Actor</th>
-                <th className="py-2">Action</th>
-                <th className="py-2">Resource</th>
-                <th className="py-2">Detail</th>
+                <th scope="col" className="py-2">
+                  Timestamp
+                </th>
+                <th scope="col" className="py-2">
+                  Actor
+                </th>
+                <th scope="col" className="py-2">
+                  Action
+                </th>
+                <th scope="col" className="py-2">
+                  Resource
+                </th>
+                <th scope="col" className="py-2">
+                  Detail
+                </th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100 dark:divide-slate-800">

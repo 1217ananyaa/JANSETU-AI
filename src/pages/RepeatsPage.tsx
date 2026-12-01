@@ -145,6 +145,29 @@ export const RepeatsPage: React.FC = () => {
           ))}
         </div>
       </Card>
+
+      <Card className="mt-5">
+        <h2 className="mb-3 text-base font-semibold text-[#10233F] dark:text-slate-100">
+          Recurring Issue &amp; Resolution History Timeline
+        </h2>
+        <ol className="relative ml-3 space-y-3 border-l-2 border-[#E2E8F0] pl-5 text-xs dark:border-slate-700">
+          {visibleLinks.slice(0, 6).map((link) => (
+            <li key={`tl-${link.id}`} className="relative">
+              <span
+                aria-hidden="true"
+                className="absolute -left-[27px] top-1 h-3 w-3 rounded-full border-2 border-white bg-[#2563EB] dark:border-slate-900 dark:bg-indigo-400"
+              />
+              <div className="font-semibold text-[#10233F] dark:text-slate-100">
+                {link.district} — {link.serviceCategory} ({link.classification})
+              </div>
+              <div className="text-[#475569] dark:text-slate-400">
+                {link.sourceId} followed by {link.targetId} after {link.temporalGapDays} day(s) •{' '}
+                {link.privacyNote}
+              </div>
+            </li>
+          ))}
+        </ol>
+      </Card>
     </div>
   );
 };

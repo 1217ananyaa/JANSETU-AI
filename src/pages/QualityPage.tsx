@@ -70,13 +70,26 @@ export const QualityPage: React.FC = () => {
         </h2>
         <div className="overflow-x-auto">
           <table className="w-full text-left text-xs">
+            <caption className="sr-only">
+              Closed and reopened grievances flagged for human quality review
+            </caption>
             <thead className="border-b border-[#E2E8F0] text-[#475569] dark:border-slate-700">
               <tr>
-                <th className="py-2.5 pr-3">ID</th>
-                <th className="py-2.5 pr-3">District &amp; Service</th>
-                <th className="py-2.5 pr-3">Narrative</th>
-                <th className="py-2.5 pr-3">Quality Signal</th>
-                <th className="py-2.5">Evidence / Closure Note</th>
+                <th scope="col" className="py-2.5 pr-3">
+                  ID
+                </th>
+                <th scope="col" className="py-2.5 pr-3">
+                  District &amp; Service
+                </th>
+                <th scope="col" className="py-2.5 pr-3">
+                  Narrative
+                </th>
+                <th scope="col" className="py-2.5 pr-3">
+                  Quality Signal
+                </th>
+                <th scope="col" className="py-2.5">
+                  Evidence / Closure Note
+                </th>
               </tr>
             </thead>
             <tbody className="divide-y divide-[#E2E8F0] dark:divide-slate-800">

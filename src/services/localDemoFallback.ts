@@ -1,14 +1,15 @@
-import { MP_DISTRICTS } from '@shared/constants';
-import { parseCsv } from '@shared/csv';
 import { generateSyntheticDataset } from '@shared/dataset';
+import {
+  buildCreatedGrievanceRecord,
+  parseAndValidateImportDataset,
+  type CreateGrievanceInput,
+} from '@shared/grievanceOps';
 import {
   analyzeGrievanceDeterministic,
   buildRecommendationsFromClusters,
-  classifyGrievanceHeuristic,
   computeDashboardSummary,
   computeEvaluationMetrics,
   detectEmergingAlerts,
-  detectGrievanceLanguage,
   detectRepeatLinks,
   evaluateResolutionQuality,
   filterGrievances,
@@ -93,6 +94,10 @@ function getState(): LocalDemoState {
   return state;
 }
 
+/**
+ * Browser-side demonstration fallback that reuses shared intelligence and validation
+ * modules when the Express/Vercel serverless API is unreachable.
+ */
 export const localDemoApi = {
   getDashboard(filters: GlobalFilters) {
     const s = getState();
@@ -126,138 +131,33 @@ export const localDemoApi = {
       totalPages: Math.max(1, Math.ceil(sorted.length / pageSize)),
     };
   },
-  createGrievance(payload: {
-    description: string;
-    district: string;
-    zone?: string;
-    department?: string;
-    serviceCategory?: string;
-    subcategory?: string;
-    priority?: string;
-    isRepeat?: boolean;
-  }) {
+  createGrievance(payload: CreateGrievanceInput) {
     const s = getState();
-    const { sanitized } = sanitizeUntrustedText(payload.description);
-    const redaction = redactPII(sanitized);
-    const cls = classifyGrievanceHeuristic(redaction.redactedText);
-    const districtMeta = MP_DISTRICTS.find((d) => d.name === payload.district);
-    const newId = `MP-181-${String(s.grievances.length + 1).padStart(5, '0')}`;
-    const record: GrievanceRecord = {
-      id: newId,
-      description: redaction.redactedText,
-      redactedDescription: redaction.redactedText,
-      language: detectGrievanceLanguage(redaction.redactedText),
-      department: payload.department ?? cls.department,
-      serviceCategory: payload.serviceCategory ?? cls.serviceCategory,
-      subcategory: payload.subcategory ?? cls.subcategory,
-      district: payload.district,
-      zone: payload.zone ?? districtMeta?.zones[0] ?? 'Central Zone',
-      submittedAt: new Date().toISOString(),
-      resolvedAt: null,
-      slaDays: cls.slaDays,
-      status: 'Open',
-      priority: (payload.priority as GrievanceRecord['priority']) ?? cls.urgencyLevel,
-      reopenCount: 0,
-      isReopened: false,
-      isRepeat: Boolean(payload.isRepeat),
-      repeatType: payload.isRepeat ? 'shared_service_failure' : 'none',
-      repeatGroupId: null,
-      clusterId: null,
-      aiConfidence: cls.confidenceScore,
-      confidenceMethod: 'heuristic_similarity',
-      resolutionQualityScore: null,
-      qualityFlag: 'pending',
-      citizenFeedbackRating: null,
-      correctiveActionEvidence: null,
-      isSynthetic: true,
-      datasetSplit: 'operational',
-    };
-    s.grievances.unshift(record);
-    return { record, redactionCount: redaction.redactionCount };
+    const created = buildCreatedGrievanceRecord(payload, s.grievances.length + 1);
+    s.grievances.unshift(created.record);
+    return created;
   },
   importDataset(payload: { format: 'csv' | 'json'; content: string; replaceExisting?: boolean }) {
     const s = getState();
-    const errors: Array<{ row: number; reason: string }> = [];
-    const imported: GrievanceRecord[] = [];
-    const knownDistricts = new Set(MP_DISTRICTS.map((d) => d.name.toLowerCase()));
-    let rawRows: Array<Record<string, string>> = [];
-
-    if (payload.format === 'json') {
-      const parsed = JSON.parse(payload.content) as unknown;
-      if (Array.isArray(parsed)) {
-        rawRows = parsed.map((item) => {
-          const obj = (typeof item === 'object' && item !== null ? item : {}) as Record<
-            string,
-            unknown
-          >;
-          const out: Record<string, string> = {};
-          for (const [k, v] of Object.entries(obj)) out[k] = v == null ? '' : String(v);
-          return out;
-        });
+    const result = parseAndValidateImportDataset(
+      payload.format,
+      payload.content,
+      s.grievances.length,
+    );
+    if (result.imported.length > 0) {
+      if (payload.replaceExisting) {
+        const evalOnly = s.grievances.filter((g) => g.datasetSplit === 'evaluation');
+        s.grievances = [...result.imported, ...evalOnly];
+      } else {
+        s.grievances = [...result.imported, ...s.grievances];
       }
-    } else {
-      const matrix = parseCsv(payload.content);
-      const headers = matrix[0]?.map((h) => h.trim()) ?? [];
-      for (let r = 1; r < matrix.length; r += 1) {
-        const obj: Record<string, string> = {};
-        headers.forEach((h, idx) => {
-          obj[h] = matrix[r]?.[idx] ?? '';
-        });
-        rawRows.push(obj);
-      }
-    }
-
-    rawRows.forEach((row, idx) => {
-      const desc = (row.description ?? row.redactedDescription ?? '').trim();
-      const district = (row.district ?? '').trim();
-      if (desc.length < 8) {
-        errors.push({ row: idx + 1, reason: 'Description missing or shorter than 8 characters.' });
-        return;
-      }
-      if (!knownDistricts.has(district.toLowerCase())) {
-        errors.push({ row: idx + 1, reason: `Unknown district "${district}".` });
-        return;
-      }
-      const matched = MP_DISTRICTS.find((d) => d.name.toLowerCase() === district.toLowerCase())!;
-      const redaction = redactPII(sanitizeUntrustedText(desc).sanitized);
-      const cls = classifyGrievanceHeuristic(redaction.redactedText);
-      imported.push({
-        id: row.id?.trim() || `IMP-181-${String(s.grievances.length + imported.length + 1).padStart(5, '0')}`,
-        description: redaction.redactedText,
-        redactedDescription: redaction.redactedText,
-        language: detectGrievanceLanguage(redaction.redactedText),
-        department: row.department?.trim() || cls.department,
-        serviceCategory: row.serviceCategory?.trim() || cls.serviceCategory,
-        subcategory: cls.subcategory,
-        district: matched.name,
-        zone: matched.zones[0] ?? 'Central Zone',
-        submittedAt: new Date().toISOString(),
-        resolvedAt: null,
-        slaDays: cls.slaDays,
-        status: 'Open',
-        priority: cls.urgencyLevel,
-        reopenCount: 0,
-        isReopened: false,
-        isRepeat: false,
-        repeatType: 'none',
-        repeatGroupId: null,
-        clusterId: null,
-        aiConfidence: cls.confidenceScore,
-        confidenceMethod: 'heuristic_similarity',
-        resolutionQualityScore: null,
-        qualityFlag: 'pending',
-        citizenFeedbackRating: null,
-        correctiveActionEvidence: null,
-        isSynthetic: true,
-        datasetSplit: 'operational',
-      });
-    });
-
-    if (imported.length > 0) {
-      s.grievances = [...imported, ...s.grievances];
       s.alerts = detectEmergingAlerts(s.grievances);
     }
-    return { importedCount: imported.length, errorCount: errors.length, errors };
+    return {
+      importedCount: result.imported.length,
+      errorCount: result.errors.length,
+      errors: result.errors.slice(0, 25),
+    };
   },
   analyzeText(text: string) {
     const s = getState();
@@ -386,7 +286,11 @@ export const localDemoApi = {
   getFeedback() {
     return { items: getState().feedback };
   },
-  createFeedback(payload: Omit<OfficerFeedbackItem, 'id' | 'createdAt' | 'officerRole'> & { officerRole?: string }) {
+  createFeedback(
+    payload: Omit<OfficerFeedbackItem, 'id' | 'createdAt' | 'officerRole'> & {
+      officerRole?: string;
+    },
+  ) {
     const s = getState();
     const item: OfficerFeedbackItem = {
       id: `FB-${String(s.feedback.length + 1).padStart(3, '0')}`,

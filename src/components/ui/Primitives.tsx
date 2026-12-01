@@ -1,4 +1,4 @@
-import React, { useEffect } from 'react';
+import React, { useEffect, useId, useRef } from 'react';
 import {
   AlertCircle,
   AlertTriangle,
@@ -87,7 +87,7 @@ export const Button: React.FC<
     danger: 'bg-[#EF4444] text-white hover:bg-red-600',
   };
   const sizes = {
-    sm: 'px-3 py-1.5 text-xs min-h-[36px]',
+    sm: 'px-3 py-1.5 text-xs min-h-[40px]',
     md: 'px-4 py-2 text-sm min-h-[40px]',
   };
   return (
@@ -252,7 +252,9 @@ export const ChartWithTableFallback: React.FC<{
         )}
       </Button>
     </div>
-    {showTable ? table : chart}
+    <div role="region" aria-label={title}>
+      {showTable ? table : chart}
+    </div>
   </Card>
 );
 
@@ -262,13 +264,21 @@ export const ModalDrawer: React.FC<{
   title: string;
   children: React.ReactNode;
 }> = ({ open, onClose, title, children }) => {
+  const titleId = useId();
+  const closeBtnRef = useRef<HTMLButtonElement | null>(null);
+
   useEffect(() => {
     if (!open) return;
+    const prevFocused = document.activeElement as HTMLElement | null;
+    closeBtnRef.current?.focus();
     const onKey = (e: KeyboardEvent) => {
       if (e.key === 'Escape') onClose();
     };
     window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
+    return () => {
+      window.removeEventListener('keydown', onKey);
+      prevFocused?.focus?.();
+    };
   }, [open, onClose]);
 
   if (!open) return null;
@@ -278,14 +288,22 @@ export const ModalDrawer: React.FC<{
       className="fixed inset-0 z-50 flex items-center justify-end bg-slate-950/50 backdrop-blur-xs"
       role="dialog"
       aria-modal="true"
-      aria-label={title}
+      aria-labelledby={titleId}
     >
       <div className="flex h-full w-full max-w-xl flex-col border-l border-[#E2E8F0] bg-white shadow-2xl dark:border-slate-800 dark:bg-[#0D1728]">
         <div className="flex items-center justify-between border-b border-[#E2E8F0] px-5 py-4 dark:border-slate-800">
-          <h2 className="text-lg font-semibold text-[#10233F] dark:text-slate-50">{title}</h2>
-          <Button variant="ghost" size="sm" onClick={onClose} aria-label="Close modal">
-            <X className="h-4 w-4" />
-          </Button>
+          <h2 id={titleId} className="text-lg font-semibold text-[#10233F] dark:text-slate-50">
+            {title}
+          </h2>
+          <button
+            ref={closeBtnRef}
+            type="button"
+            onClick={onClose}
+            aria-label="Close modal"
+            className="inline-flex min-h-[40px] min-w-[40px] items-center justify-center rounded-lg text-[#475569] hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800"
+          >
+            <X className="h-4 w-4" aria-hidden="true" />
+          </button>
         </div>
         <div className="flex-1 overflow-y-auto p-5">{children}</div>
       </div>

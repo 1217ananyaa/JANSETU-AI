@@ -136,11 +136,20 @@ export const EvaluationPage: React.FC = () => {
           ) : (
             <div className="max-h-80 overflow-auto text-xs">
               <table className="w-full text-left">
+                <caption className="sr-only">
+                  Held-out evaluation confusion matrix summary
+                </caption>
                 <thead className="border-b border-[#E2E8F0] text-[#475569] dark:border-slate-700">
                   <tr>
-                    <th className="py-2">Ground Truth</th>
-                    <th className="py-2">Predicted</th>
-                    <th className="py-2">Count</th>
+                    <th scope="col" className="py-2">
+                      Ground Truth
+                    </th>
+                    <th scope="col" className="py-2">
+                      Predicted
+                    </th>
+                    <th scope="col" className="py-2">
+                      Count
+                    </th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
@@ -170,10 +179,17 @@ export const EvaluationPage: React.FC = () => {
             Why JANSETU AI Differs from Conventional Grievance Portals
           </h2>
           <table className="w-full text-left text-xs">
+            <caption className="sr-only">
+              Comparison between conventional grievance portals and JANSETU AI
+            </caption>
             <thead className="border-b border-[#E2E8F0] text-[#475569] dark:border-slate-700">
               <tr>
-                <th className="py-2">Conventional Systems</th>
-                <th className="py-2">JANSETU AI Preventive Intelligence</th>
+                <th scope="col" className="py-2">
+                  Conventional Systems
+                </th>
+                <th scope="col" className="py-2">
+                  JANSETU AI Preventive Intelligence
+                </th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
