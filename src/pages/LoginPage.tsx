@@ -295,9 +295,52 @@ export const LoginPage: React.FC = () => {
             </div>
           </div>
 
-          <div className="mt-5 rounded-lg bg-[#F5F7FA] p-3 text-xs text-[#475569] dark:bg-slate-900 dark:text-slate-400">
-            <strong>Security Note:</strong> Session tokens are kept in browser{' '}
-            <code>sessionStorage</code> only and never committed or exposed in client logs.
+          <div className="mt-5 space-y-3 rounded-lg border border-[#E2E8F0] bg-[#F5F7FA] p-3 text-xs text-[#475569] dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300">
+            <div className="font-semibold text-[#10233F] dark:text-slate-100">
+              {language === 'hi'
+                ? 'सही लॉगिन प्रारूप (उदाहरण)'
+                : 'Login Format Instructions & Examples'}
+            </div>
+            <div>
+              <strong>1. Citizen User Example:</strong> Role = <code>Citizen</code>, Display Name ={' '}
+              <code>Ananya Sharma</code>, District = <code>Bhopal</code>
+              <button
+                type="button"
+                onClick={() => {
+                  setRole('citizen');
+                  setDisplayName('Ananya Sharma');
+                  setDistrict('Bhopal');
+                  setErrorMsg('');
+                }}
+                className="ml-2 font-semibold text-[#2563EB] underline dark:text-indigo-300"
+              >
+                Auto-fill Citizen
+              </button>
+            </div>
+            <div>
+              <strong>2. Nodal Admin Example:</strong> Role = <code>Nodal Admin</code>, Display
+              Name = <code>MP State Nodal Admin</code>, District = <code>Bhopal</code>, Officer
+              ID/Email = <code>admin.cm181@mp.gov.in</code>, Token ={' '}
+              <code>(leave blank in Demo Mode)</code>
+              <button
+                type="button"
+                onClick={() => {
+                  setRole('nodal_admin');
+                  setDisplayName('MP State Nodal Admin');
+                  setDistrict('Bhopal');
+                  setOfficerIdOrEmail('admin.cm181@mp.gov.in');
+                  setOfficerToken('');
+                  setErrorMsg('');
+                }}
+                className="ml-2 font-semibold text-[#2563EB] underline dark:text-indigo-300"
+              >
+                Auto-fill Admin
+              </button>
+            </div>
+            <div>
+              <strong>Security Note:</strong> Session tokens are kept in browser{' '}
+              <code>sessionStorage</code> only and never committed or exposed in client logs.
+            </div>
           </div>
         </Card>
       </div>
