@@ -54,6 +54,9 @@ const EvaluationPage = lazy(() =>
 const GovernancePage = lazy(() =>
   import('@/pages/GovernancePage').then((m) => ({ default: m.GovernancePage })),
 );
+const LoginPage = lazy(() =>
+  import('@/pages/LoginPage').then((m) => ({ default: m.LoginPage })),
+);
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -95,6 +98,7 @@ export const App: React.FC = () => (
               <Route path="/feedback" element={<FeedbackPage />} />
               <Route path="/evaluation" element={<EvaluationPage />} />
               <Route path="/governance" element={<GovernancePage />} />
+              <Route path="/login" element={<LoginPage />} />
               <Route path="*" element={<Navigate to="/" replace />} />
             </Routes>
           </Suspense>

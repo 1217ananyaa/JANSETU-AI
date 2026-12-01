@@ -46,6 +46,8 @@ export const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) 
     setDemoStep,
     resetDemoAll,
     isResettingDemo,
+    session,
+    logoutSession,
   } = useAppContext();
   const [collapsed, setCollapsed] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
@@ -86,6 +88,7 @@ export const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) 
         { to: '/feedback', label: t.nav.feedback, icon: MessageSquarePlus },
         { to: '/evaluation', label: t.nav.evaluation, icon: BarChart2 },
         { to: '/governance', label: t.nav.governance, icon: ShieldCheck },
+        { to: '/login', label: t.nav.login, icon: ShieldCheck },
       ],
     },
   ];
@@ -240,6 +243,32 @@ export const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) 
                 <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
                 <span className="hidden sm:inline">{t.resetDemo}</span>
               </Button>
+
+              {session ? (
+                <div className="flex items-center gap-1.5">
+                  <Button
+                    variant="secondary"
+                    size="sm"
+                    onClick={() => navigate('/login')}
+                    title="View or switch account"
+                  >
+                    <ShieldCheck className="h-3.5 w-3.5" aria-hidden="true" />
+                    <span className="hidden sm:inline">{session.displayName}</span>
+                  </Button>
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    onClick={logoutSession}
+                  >
+                    {language === 'hi' ? 'लॉगआउट' : 'Sign Out'}
+                  </Button>
+                </div>
+              ) : (
+                <Button variant="secondary" size="sm" onClick={() => navigate('/login')}>
+                  <ShieldCheck className="h-3.5 w-3.5" aria-hidden="true" />
+                  <span>{language === 'hi' ? 'लॉगिन' : 'Sign In'}</span>
+                </Button>
+              )}
 
               <div
                 role="group"

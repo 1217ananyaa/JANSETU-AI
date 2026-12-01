@@ -31,6 +31,7 @@ export interface TranslationBundle {
     feedback: string;
     evaluation: string;
     governance: string;
+    login: string;
   };
   filters: {
     title: string;
@@ -111,6 +112,7 @@ export const TRANSLATIONS: Record<LanguageCode, TranslationBundle> = {
       feedback: 'Officer Feedback',
       evaluation: 'Model Evaluation & Impact',
       governance: 'Data Governance & Settings',
+      login: 'Officer / Citizen Login',
     },
     filters: {
       title: 'Global Intelligence Filters',
@@ -189,6 +191,7 @@ export const TRANSLATIONS: Record<LanguageCode, TranslationBundle> = {
       feedback: 'अधिकारी प्रतिक्रिया',
       evaluation: 'मॉडल मूल्यांकन एवं प्रभाव',
       governance: 'डेटा शासन एवं सेटिंग्स',
+      login: 'अधिकारी / नागरिक लॉगिन',
     },
     filters: {
       title: 'वैश्विक विश्लेषण फ़िल्टर',

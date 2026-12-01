@@ -4,6 +4,13 @@ import type { GlobalFilters, LanguageCode } from '@shared/types';
 import { TRANSLATIONS, type TranslationBundle } from '@/locales/translations';
 import { api } from '@/services/api';
 
+export interface UserSession {
+  role: 'citizen' | 'officer' | 'nodal_admin';
+  displayName: string;
+  district?: string;
+  mode: 'demo' | 'token';
+}
+
 interface AppContextValue {
   theme: 'light' | 'dark';
   toggleTheme: () => void;
@@ -19,6 +26,9 @@ interface AppContextValue {
   setDemoStep: (step: number) => void;
   resetDemoAll: () => Promise<void>;
   isResettingDemo: boolean;
+  session: UserSession | null;
+  loginSession: (next: UserSession, officerToken?: string) => void;
+  logoutSession: () => void;
 }
 
 const AppContext = createContext<AppContextValue | null>(null);
@@ -34,6 +44,15 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   const [language, setLanguageState] = useState<LanguageCode>(() => {
     const saved = localStorage.getItem('jansetu-lang');
     return saved === 'hi' ? 'hi' : 'en';
+  });
+
+  const [session, setSession] = useState<UserSession | null>(() => {
+    try {
+      const raw = sessionStorage.getItem('jansetu-session');
+      return raw ? (JSON.parse(raw) as UserSession) : null;
+    } catch {
+      return null;
+    }
   });
 
   const [filters, setFilters] = useState<GlobalFilters>({});
@@ -59,6 +78,22 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   const toggleTheme = () => setTheme((prev) => (prev === 'light' ? 'dark' : 'light'));
   const setLanguage = (lang: LanguageCode) => setLanguageState(lang);
   const resetFilters = () => setFilters({});
+
+  const loginSession = (next: UserSession, officerToken?: string) => {
+    setSession(next);
+    sessionStorage.setItem('jansetu-session', JSON.stringify(next));
+    if (officerToken && officerToken.trim()) {
+      sessionStorage.setItem('jansetu-officer-token', officerToken.trim());
+    } else {
+      sessionStorage.removeItem('jansetu-officer-token');
+    }
+  };
+
+  const logoutSession = () => {
+    setSession(null);
+    sessionStorage.removeItem('jansetu-session');
+    sessionStorage.removeItem('jansetu-officer-token');
+  };
 
   const resetDemoAll = async () => {
     setIsResettingDemo(true);
@@ -89,6 +124,9 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         setDemoStep,
         resetDemoAll,
         isResettingDemo,
+        session,
+        loginSession,
+        logoutSession,
       }}
     >
       {children}

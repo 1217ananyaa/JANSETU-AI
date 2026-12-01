@@ -22,10 +22,15 @@ async function requestWithFallback<T>(
   fallback: () => T,
 ): Promise<T> {
   try {
+    const officerToken =
+      typeof sessionStorage !== 'undefined'
+        ? sessionStorage.getItem('jansetu-officer-token')
+        : null;
     const res = await fetch(url, {
       ...init,
       headers: {
         'Content-Type': 'application/json',
+        ...(officerToken ? { 'X-Officer-Token': officerToken } : {}),
         ...(init?.headers ?? {}),
       },
     });

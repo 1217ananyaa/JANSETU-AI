@@ -6,9 +6,11 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import { AppProvider } from '@/context/AppContext';
 import { AppShell } from '@/components/layout/AppShell';
 import { GlobalFilterBar } from '@/components/dashboard/GlobalFilterBar';
+import { LoginPage } from '@/pages/LoginPage';
 
 beforeEach(() => {
   localStorage.clear();
+  sessionStorage.clear();
 });
 
 function renderWithProviders(ui: React.ReactElement) {
@@ -47,5 +49,13 @@ describe('UI Shell, Bilingual Switcher & Filters', () => {
     const select = screen.getByLabelText('District') as HTMLSelectElement;
     fireEvent.change(select, { target: { value: 'Bhopal' } });
     expect(select.value).toBe('Bhopal');
+  });
+
+  it('renders login page with role switching and demo access', () => {
+    renderWithProviders(<LoginPage />);
+    expect(screen.getByRole('heading', { name: /Portal Sign In/i })).toBeInTheDocument();
+    const citizenBtn = screen.getByRole('button', { name: 'Citizen' });
+    fireEvent.click(citizenBtn);
+    expect(screen.getByRole('button', { name: /Go to Complaint Desk/i })).toBeInTheDocument();
   });
 });
