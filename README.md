@@ -84,7 +84,7 @@ npm run build
 9. **Preventive Action Center** — Converts clusters into advisory interventions with expected outcomes and success metrics.
 10. **Intervention Tracker** — 7-stage lifecycle (`Proposed` to `Closed`), visual timeline, evidence notes, and comparable before/after metrics.
 11. **AI Intelligence Assistant** — Grounded bilingual Q&A citing actual record & cluster IDs with prompt-injection defense.
-12. **Reports & Analytics** — 9 report templates with real PDF export (`jsPDF`), CSV export, print layout, and synthetic-data watermark.
+12. **Reports & Analytics** — 9 report templates with lightweight PDF export, CSV export, print layout, and `SYNTHETIC DEMONSTRATION REPORT` watermark.
 13. **Officer Feedback** — Human-in-the-loop correction audit store without misleading auto-retrain claims.
 14. **Model Evaluation & Impact** — Held-out 200-record split metrics (Macro-F1, Precision, Recall, Confusion Matrix), Pilot Deployment Plan, and Judge Engineering Evidence.
 15. **Data Governance & Settings** — Guardrails, live PII redaction tester, retention controls, audit log, and transparent Google Services integration status.

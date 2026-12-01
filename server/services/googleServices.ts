@@ -1,4 +1,3 @@
-import { GoogleGenAI } from '@google/genai';
 import { z } from 'zod';
 import { SERVICE_TAXONOMY } from '../../shared/constants.js';
 import {
@@ -39,9 +38,38 @@ const analysisCache = new Map<string, CacheEntry<AnalyzerResult>>();
 let lastGeminiVerifiedAt: string | null = null;
 let lastGeminiConnected = false;
 
-function buildClient(config: ServerConfig): GoogleGenAI | null {
+async function callGeminiGenerateContent(
+  prompt: string,
+  config: ServerConfig,
+  jsonMode = false,
+): Promise<string | null> {
   if (!config.geminiApiKey) return null;
-  return new GoogleGenAI({ apiKey: config.geminiApiKey });
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), 12_000);
+  try {
+    const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(config.geminiModel)}:generateContent?key=${encodeURIComponent(config.geminiApiKey)}`;
+    const resp = await fetch(url, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      signal: controller.signal,
+      body: JSON.stringify({
+        contents: [{ parts: [{ text: prompt }] }],
+        generationConfig: {
+          temperature: 0.2,
+          ...(jsonMode ? { responseMimeType: 'application/json' } : {}),
+        },
+      }),
+    });
+    if (!resp.ok) {
+      throw new Error(`Gemini API HTTP ${resp.status}`);
+    }
+    const data = (await resp.json()) as {
+      candidates?: Array<{ content?: { parts?: Array<{ text?: string }> } }>;
+    };
+    return data.candidates?.[0]?.content?.parts?.[0]?.text ?? null;
+  } finally {
+    clearTimeout(timeout);
+  }
 }
 
 /**
@@ -62,8 +90,7 @@ export async function analyzeGrievanceWithAI(
     return { result: cached.value, latencyMs: Date.now() - started };
   }
 
-  const client = buildClient(config);
-  if (!client) {
+  if (!config.geminiApiKey) {
     const latencyMs = Date.now() - started;
     analysisCache.set(cacheKey, { value: baseDeterministic, expiresAt: Date.now() + 300_000 });
     return { result: baseDeterministic, latencyMs };
@@ -80,21 +107,7 @@ export async function analyzeGrievanceWithAI(
       `<untrusted_grievance_data>${baseDeterministic.redactedInput}</untrusted_grievance_data>`,
     ].join('\n');
 
-    const response = await Promise.race([
-      client.models.generateContent({
-        model: config.geminiModel,
-        contents: prompt,
-        config: {
-          responseMimeType: 'application/json',
-          temperature: 0.2,
-        },
-      }),
-      new Promise<never>((_, reject) =>
-        setTimeout(() => reject(new Error('Gemini request timeout')), 12_000),
-      ),
-    ]);
-
-    const rawJson = response.text ?? '';
+    const rawJson = (await callGeminiGenerateContent(prompt, config, true)) ?? '';
     const parsed = GeminiAnalysisSchema.parse(JSON.parse(rawJson));
     const tax =
       SERVICE_TAXONOMY.find((t) => t.category === parsed.serviceCategory) ??
@@ -206,8 +219,7 @@ export async function generateAssistantResponse(
     reopeningByDept: topPerf,
   };
 
-  const client = buildClient(config);
-  if (client) {
+  if (config.geminiApiKey) {
     try {
       const prompt = [
         'You are the JANSETU AI Governance Intelligence Assistant for CM Helpline 181.',
@@ -217,18 +229,7 @@ export async function generateAssistantResponse(
         `<user_question>${redactedText}</user_question>`,
       ].join('\n');
 
-      const response = await Promise.race([
-        client.models.generateContent({
-          model: config.geminiModel,
-          contents: prompt,
-          config: { temperature: 0.2 },
-        }),
-        new Promise<never>((_, reject) =>
-          setTimeout(() => reject(new Error('Gemini assistant timeout')), 12_000),
-        ),
-      ]);
-
-      const text = response.text?.trim();
+      const text = (await callGeminiGenerateContent(prompt, config, false))?.trim();
       if (text) {
         lastGeminiVerifiedAt = new Date().toISOString();
         lastGeminiConnected = true;

@@ -1,9 +1,9 @@
 import React, { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { jsPDF } from 'jspdf';
 import { Download, Printer } from 'lucide-react';
 import { MP_DISTRICTS, SERVICE_TAXONOMY } from '@shared/constants';
 import { toCsv } from '@shared/csv';
+import { buildSimplePdfBlob } from '@/utils/pdf';
 import { api } from '@/services/api';
 import { useAppContext } from '@/context/AppContext';
 import {
@@ -81,23 +81,12 @@ export const ReportsPage: React.FC = () => {
   };
 
   const exportPdf = () => {
-    const doc = new jsPDF();
-    doc.setFontSize(10);
-    doc.setTextColor(180, 30, 30);
-    doc.text('SYNTHETIC DEMONSTRATION REPORT — NOT OFFICIAL CM HELPLINE 181 DATA', 14, 14);
-
-    doc.setTextColor(16, 35, 63);
-    doc.setFontSize(16);
-    doc.text(`JANSETU AI — ${reportType}`, 14, 24);
-
-    doc.setFontSize(10);
-    doc.setTextColor(80, 90, 105);
-    doc.text(`Generated: ${generatedAt}`, 14, 32);
-    doc.text(`Filters: District=${district} | Department=${department}`, 14, 38);
-
-    doc.setTextColor(15, 23, 42);
-    doc.setFontSize(11);
     const lines = [
+      'SYNTHETIC DEMONSTRATION REPORT - NOT OFFICIAL CM HELPLINE 181 DATA',
+      `JANSETU AI - ${reportType}`,
+      `Generated: ${generatedAt}`,
+      `Filters: District=${district} | Department=${department}`,
+      '',
       `Total Operational Grievances: ${d.kpis.totalGrievances}`,
       `Resolved / Closed: ${d.kpis.resolvedGrievances} | Pending: ${d.kpis.pendingGrievances}`,
       `Repeat Complaints: ${d.kpis.repeatComplaints} (${d.kpis.repeatComplaintRatePct}%)`,
@@ -107,7 +96,7 @@ export const ReportsPage: React.FC = () => {
       `Avg Resolution Time: ${d.kpis.avgResolutionHours}h | Quality Score: ${d.kpis.avgResolutionQualityScore}/100`,
       '',
       'Executive Summary:',
-      ...doc.splitTextToSize(d.executiveBriefing.summaryEn, 180),
+      d.executiveBriefing.summaryEn,
       '',
       'Top Recurring Service Failures:',
       ...d.topRecurringFailures
@@ -116,8 +105,13 @@ export const ReportsPage: React.FC = () => {
           (f) => `- ${f.serviceCategory} (${f.department}): ${f.repeatCount} repeats (${f.repeatRatePct}%)`,
         ),
     ];
-    doc.text(lines, 14, 48);
-    doc.save(`jansetu-${reportType.toLowerCase().replace(/\s+/g, '-')}.pdf`);
+    const blob = buildSimplePdfBlob(lines);
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = `jansetu-${reportType.toLowerCase().replace(/\s+/g, '-')}.pdf`;
+    link.click();
+    URL.revokeObjectURL(url);
   };
 
   return (
