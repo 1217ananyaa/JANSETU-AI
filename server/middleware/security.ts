@@ -23,8 +23,10 @@ export function createSecurityMiddleware(config: ServerConfig) {
 
   const corsMiddleware = cors({
     origin(origin, callback) {
-      // Allow same-origin/non-browser requests (like curl/supertest) and allowlisted origins
-      if (!origin || config.corsOrigins.includes(origin)) {
+      // Allow same-origin/non-browser requests, allowlisted origins, and Vercel preview/prod URLs
+      const isVercelOrigin =
+        Boolean(process.env.VERCEL) && Boolean(origin && /^https:\/\/[a-z0-9-]+\.vercel\.app$/i.test(origin));
+      if (!origin || config.corsOrigins.includes(origin) || isVercelOrigin) {
         callback(null, true);
         return;
       }

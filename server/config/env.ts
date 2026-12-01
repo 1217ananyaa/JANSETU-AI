@@ -24,13 +24,20 @@ export interface ServerConfig {
 
 export function getServerConfig(): ServerConfig {
   const corsRaw = process.env.CORS_ORIGIN ?? 'http://localhost:5173,http://127.0.0.1:5173';
+  const origins = corsRaw
+    .split(',')
+    .map((s) => s.trim())
+    .filter(Boolean);
+  if (process.env.VERCEL_URL) {
+    origins.push(`https://${process.env.VERCEL_URL}`);
+  }
+  if (process.env.VERCEL_PROJECT_PRODUCTION_URL) {
+    origins.push(`https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}`);
+  }
   return {
     port: Number(process.env.PORT ?? 4000),
     nodeEnv: process.env.NODE_ENV ?? 'development',
-    corsOrigins: corsRaw
-      .split(',')
-      .map((s) => s.trim())
-      .filter(Boolean),
+    corsOrigins: origins,
     rateLimitWindowMs: Number(process.env.RATE_LIMIT_WINDOW_MS ?? 60_000),
     rateLimitMaxRequests: Number(process.env.RATE_LIMIT_MAX_REQUESTS ?? 120),
     demoMode: (process.env.DEMO_MODE ?? 'true').toLowerCase() !== 'false',

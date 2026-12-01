@@ -1,4 +1,5 @@
 import fs from 'node:fs';
+import os from 'node:os';
 import path from 'node:path';
 import { getInitialDatasetBundle } from '../../shared/dataset.js';
 import {
@@ -28,7 +29,9 @@ export interface PersistentStoreState {
   aiLatenciesMs: number[];
 }
 
-const RUNTIME_DIR = path.resolve(process.cwd(), 'server', 'data');
+const RUNTIME_DIR = process.env.VERCEL
+  ? path.join(os.tmpdir(), 'jansetu-ai')
+  : path.resolve(process.cwd(), 'server', 'data');
 const RUNTIME_FILE = path.join(RUNTIME_DIR, 'runtime-store.json');
 
 function createInitialState(): PersistentStoreState {

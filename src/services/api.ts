@@ -14,20 +14,29 @@ import type {
   RepeatLink,
   RootCauseCluster,
 } from '@shared/types';
+import { localDemoApi } from '@/services/localDemoFallback';
 
-async function requestJson<T>(url: string, init?: RequestInit): Promise<T> {
-  const res = await fetch(url, {
-    ...init,
-    headers: {
-      'Content-Type': 'application/json',
-      ...(init?.headers ?? {}),
-    },
-  });
-  if (!res.ok) {
-    const errBody = (await res.json().catch(() => ({}))) as { error?: string };
-    throw new Error(errBody.error ?? `Request failed (${res.status})`);
+async function requestWithFallback<T>(
+  url: string,
+  init: RequestInit | undefined,
+  fallback: () => T,
+): Promise<T> {
+  try {
+    const res = await fetch(url, {
+      ...init,
+      headers: {
+        'Content-Type': 'application/json',
+        ...(init?.headers ?? {}),
+      },
+    });
+    const contentType = res.headers.get('content-type') ?? '';
+    if (!res.ok || !contentType.includes('application/json')) {
+      return fallback();
+    }
+    return (await res.json()) as T;
+  } catch {
+    return fallback();
   }
-  return (await res.json()) as T;
 }
 
 export function buildFilterParams(filters: GlobalFilters): string {
@@ -41,7 +50,11 @@ export function buildFilterParams(filters: GlobalFilters): string {
 export const api = {
   getDashboard: (filters: GlobalFilters) => {
     const qs = buildFilterParams(filters);
-    return requestJson<DashboardSummary>(`/api/dashboard${qs ? `?${qs}` : ''}`);
+    return requestWithFallback<DashboardSummary>(
+      `/api/dashboard${qs ? `?${qs}` : ''}`,
+      undefined,
+      () => localDemoApi.getDashboard(filters),
+    );
   },
   getGrievances: (
     filters: GlobalFilters,
@@ -55,13 +68,15 @@ export const api = {
     params.set('pageSize', String(pageSize));
     params.set('sortBy', sortBy);
     params.set('sortDir', sortDir);
-    return requestJson<{
+    return requestWithFallback<{
       items: GrievanceRecord[];
       total: number;
       page: number;
       pageSize: number;
       totalPages: number;
-    }>(`/api/grievances?${params.toString()}`);
+    }>(`/api/grievances?${params.toString()}`, undefined, () =>
+      localDemoApi.getGrievances(filters, page, pageSize, sortBy, sortDir),
+    );
   },
   createGrievance: (payload: {
     description: string;
@@ -71,28 +86,36 @@ export const api = {
     serviceCategory?: string;
     priority?: string;
   }) =>
-    requestJson<{ record: GrievanceRecord; redactionCount: number }>('/api/grievances', {
-      method: 'POST',
-      body: JSON.stringify(payload),
-    }),
+    requestWithFallback<{ record: GrievanceRecord; redactionCount: number }>(
+      '/api/grievances',
+      { method: 'POST', body: JSON.stringify(payload) },
+      () => localDemoApi.createGrievance(payload),
+    ),
   importDataset: (payload: { format: 'csv' | 'json'; content: string; replaceExisting?: boolean }) =>
-    requestJson<{
+    requestWithFallback<{
       importedCount: number;
       errorCount: number;
       errors: Array<{ row: number; reason: string }>;
-    }>('/api/grievances/import', {
-      method: 'POST',
-      body: JSON.stringify(payload),
-    }),
+    }>(
+      '/api/grievances/import',
+      { method: 'POST', body: JSON.stringify(payload) },
+      () => localDemoApi.importDataset(payload),
+    ),
   analyzeText: (text: string) =>
-    requestJson<AnalyzerResult>('/api/analyze', {
-      method: 'POST',
-      body: JSON.stringify({ text }),
-    }),
-  getClusters: () => requestJson<{ items: RootCauseCluster[] }>('/api/clusters'),
+    requestWithFallback<AnalyzerResult>(
+      '/api/analyze',
+      { method: 'POST', body: JSON.stringify({ text }) },
+      () => localDemoApi.analyzeText(text),
+    ),
+  getClusters: () =>
+    requestWithFallback<{ items: RootCauseCluster[] }>('/api/clusters', undefined, () =>
+      localDemoApi.getClusters(),
+    ),
   getClusterDetail: (id: string) =>
-    requestJson<{ cluster: RootCauseCluster; grievances: GrievanceRecord[] }>(
+    requestWithFallback<{ cluster: RootCauseCluster; grievances: GrievanceRecord[] }>(
       `/api/clusters/${encodeURIComponent(id)}`,
+      undefined,
+      () => localDemoApi.getClusterDetail(id),
     ),
   actOnCluster: (
     id: string,
@@ -105,18 +128,24 @@ export const api = {
       actor?: string;
     },
   ) =>
-    requestJson<{ cluster: RootCauseCluster; clusters: RootCauseCluster[] }>(
+    requestWithFallback<{ cluster: RootCauseCluster; clusters: RootCauseCluster[] }>(
       `/api/clusters/${encodeURIComponent(id)}/action`,
       { method: 'POST', body: JSON.stringify(payload) },
+      () => localDemoApi.actOnCluster(id, payload),
     ),
   getRepeats: (threshold: number) =>
-    requestJson<{
+    requestWithFallback<{
       threshold: number;
       totalLinks: number;
       countsByType: Record<string, number>;
       links: RepeatLink[];
-    }>(`/api/repeats?threshold=${threshold}`),
-  getAlerts: () => requestJson<{ items: EmergingAlert[] }>('/api/alerts'),
+    }>(`/api/repeats?threshold=${threshold}`, undefined, () =>
+      localDemoApi.getRepeats(threshold),
+    ),
+  getAlerts: () =>
+    requestWithFallback<{ items: EmergingAlert[] }>('/api/alerts', undefined, () =>
+      localDemoApi.getAlerts(),
+    ),
   actOnAlert: (
     id: string,
     payload: {
@@ -124,12 +153,13 @@ export const api = {
       note?: string;
     },
   ) =>
-    requestJson<{ alert: EmergingAlert; alerts: EmergingAlert[] }>(
+    requestWithFallback<{ alert: EmergingAlert; alerts: EmergingAlert[] }>(
       `/api/alerts/${encodeURIComponent(id)}/action`,
       { method: 'POST', body: JSON.stringify(payload) },
+      () => localDemoApi.actOnAlert(id, payload),
     ),
   getQuality: () =>
-    requestJson<{
+    requestWithFallback<{
       closedCount: number;
       genuineCount: number;
       needsReviewCount: number;
@@ -138,8 +168,13 @@ export const api = {
       repeatAfterClosureRatePct: number;
       slaCompliancePct: number;
       casesRequiringReview: GrievanceRecord[];
-    }>('/api/quality'),
-  getRecommendations: () => requestJson<{ items: PreventiveRecommendation[] }>('/api/recommendations'),
+    }>('/api/quality', undefined, () => localDemoApi.getQuality()),
+  getRecommendations: () =>
+    requestWithFallback<{ items: PreventiveRecommendation[] }>(
+      '/api/recommendations',
+      undefined,
+      () => localDemoApi.getRecommendations(),
+    ),
   actOnRecommendation: (
     id: string,
     payload: {
@@ -149,11 +184,15 @@ export const api = {
       targetCompletionDate?: string;
     },
   ) =>
-    requestJson<{ recommendation: PreventiveRecommendation; interventions: InterventionRecord[] }>(
+    requestWithFallback<{ recommendation: PreventiveRecommendation; interventions: InterventionRecord[] }>(
       `/api/recommendations/${encodeURIComponent(id)}/action`,
       { method: 'POST', body: JSON.stringify(payload) },
+      () => localDemoApi.actOnRecommendation(id, payload),
     ),
-  getInterventions: () => requestJson<{ items: InterventionRecord[] }>('/api/interventions'),
+  getInterventions: () =>
+    requestWithFallback<{ items: InterventionRecord[] }>('/api/interventions', undefined, () =>
+      localDemoApi.getInterventions(),
+    ),
   updateIntervention: (
     id: string,
     payload: {
@@ -163,34 +202,40 @@ export const api = {
       actor?: string;
     },
   ) =>
-    requestJson<{ intervention: InterventionRecord }>(
+    requestWithFallback<{ intervention: InterventionRecord }>(
       `/api/interventions/${encodeURIComponent(id)}`,
       { method: 'PATCH', body: JSON.stringify(payload) },
+      () => localDemoApi.updateIntervention(id, payload),
     ),
   assistantChat: (message: string, language: 'en' | 'hi') =>
-    requestJson<{
+    requestWithFallback<{
       reply: string;
       references: string[];
       providerMode: 'gemini' | 'deterministic_demo';
-    }>('/api/assistant/chat', {
-      method: 'POST',
-      body: JSON.stringify({ message, language }),
-    }),
+    }>(
+      '/api/assistant/chat',
+      { method: 'POST', body: JSON.stringify({ message, language }) },
+      () => localDemoApi.assistantChat(message, language),
+    ),
   transcribeSpeech: (payload: {
     consentGranted: true;
     languageCode: 'hi-IN' | 'en-IN';
     audioBase64?: string;
     fallbackTranscript?: string;
   }) =>
-    requestJson<{
+    requestWithFallback<{
       transcript: string;
       mode: 'live_google_stt' | 'unavailable' | 'text_fallback';
       detail: string;
-    }>('/api/speech/transcribe', {
-      method: 'POST',
-      body: JSON.stringify(payload),
-    }),
-  getFeedback: () => requestJson<{ items: OfficerFeedbackItem[] }>('/api/feedback'),
+    }>(
+      '/api/speech/transcribe',
+      { method: 'POST', body: JSON.stringify(payload) },
+      () => localDemoApi.transcribeSpeech(payload),
+    ),
+  getFeedback: () =>
+    requestWithFallback<{ items: OfficerFeedbackItem[] }>('/api/feedback', undefined, () =>
+      localDemoApi.getFeedback(),
+    ),
   createFeedback: (payload: {
     targetType: OfficerFeedbackItem['targetType'];
     targetId: string;
@@ -200,23 +245,37 @@ export const api = {
     reason: string;
     officerRole?: string;
   }) =>
-    requestJson<{ item: OfficerFeedbackItem }>('/api/feedback', {
-      method: 'POST',
-      body: JSON.stringify(payload),
-    }),
-  getEvaluation: () => requestJson<EvaluationMetrics>('/api/evaluation'),
+    requestWithFallback<{ item: OfficerFeedbackItem }>(
+      '/api/feedback',
+      { method: 'POST', body: JSON.stringify(payload) },
+      () => localDemoApi.createFeedback(payload),
+    ),
+  getEvaluation: () =>
+    requestWithFallback<EvaluationMetrics>('/api/evaluation', undefined, () =>
+      localDemoApi.getEvaluation(),
+    ),
   getIntegrationsStatus: () =>
-    requestJson<{ services: GoogleServiceIntegration[] }>('/api/integrations/status'),
+    requestWithFallback<{ services: GoogleServiceIntegration[] }>(
+      '/api/integrations/status',
+      undefined,
+      () => localDemoApi.getIntegrationsStatus(),
+    ),
   getGovernance: () =>
-    requestJson<{ settings: GovernanceSettings; auditLogs: AuditLogEntry[] }>('/api/governance'),
+    requestWithFallback<{ settings: GovernanceSettings; auditLogs: AuditLogEntry[] }>(
+      '/api/governance',
+      undefined,
+      () => localDemoApi.getGovernance(),
+    ),
   updateGovernance: (payload: Partial<GovernanceSettings>) =>
-    requestJson<{ settings: GovernanceSettings }>('/api/governance', {
-      method: 'PATCH',
-      body: JSON.stringify(payload),
-    }),
+    requestWithFallback<{ settings: GovernanceSettings }>(
+      '/api/governance',
+      { method: 'PATCH', body: JSON.stringify(payload) },
+      () => localDemoApi.updateGovernance(payload),
+    ),
   resetDemo: () =>
-    requestJson<{ message: string; grievancesCount: number }>('/api/demo/reset', {
-      method: 'POST',
-      body: JSON.stringify({}),
-    }),
+    requestWithFallback<{ message: string; grievancesCount: number }>(
+      '/api/demo/reset',
+      { method: 'POST', body: JSON.stringify({}) },
+      () => localDemoApi.resetDemo(),
+    ),
 };
