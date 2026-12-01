@@ -9,6 +9,9 @@ import { SkeletonBlock } from '@/components/ui/Primitives';
 const ExecutiveDashboardPage = lazy(() =>
   import('@/pages/ExecutiveDashboardPage').then((m) => ({ default: m.ExecutiveDashboardPage })),
 );
+const CitizenComplaintPage = lazy(() =>
+  import('@/pages/CitizenComplaintPage').then((m) => ({ default: m.CitizenComplaintPage })),
+);
 const GrievanceExplorerPage = lazy(() =>
   import('@/pages/GrievanceExplorerPage').then((m) => ({ default: m.GrievanceExplorerPage })),
 );
@@ -77,6 +80,7 @@ export const App: React.FC = () => (
           >
             <Routes>
               <Route path="/" element={<ExecutiveDashboardPage />} />
+              <Route path="/complaint" element={<CitizenComplaintPage />} />
               <Route path="/explorer" element={<GrievanceExplorerPage />} />
               <Route path="/analyzer" element={<AnalyzerPage />} />
               <Route path="/root-causes" element={<RootCausesPage />} />

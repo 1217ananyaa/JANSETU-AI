@@ -132,7 +132,9 @@ export const localDemoApi = {
     zone?: string;
     department?: string;
     serviceCategory?: string;
+    subcategory?: string;
     priority?: string;
+    isRepeat?: boolean;
   }) {
     const s = getState();
     const { sanitized } = sanitizeUntrustedText(payload.description);
@@ -147,7 +149,7 @@ export const localDemoApi = {
       language: detectGrievanceLanguage(redaction.redactedText),
       department: payload.department ?? cls.department,
       serviceCategory: payload.serviceCategory ?? cls.serviceCategory,
-      subcategory: cls.subcategory,
+      subcategory: payload.subcategory ?? cls.subcategory,
       district: payload.district,
       zone: payload.zone ?? districtMeta?.zones[0] ?? 'Central Zone',
       submittedAt: new Date().toISOString(),
@@ -157,8 +159,8 @@ export const localDemoApi = {
       priority: (payload.priority as GrievanceRecord['priority']) ?? cls.urgencyLevel,
       reopenCount: 0,
       isReopened: false,
-      isRepeat: false,
-      repeatType: 'none',
+      isRepeat: Boolean(payload.isRepeat),
+      repeatType: payload.isRepeat ? 'shared_service_failure' : 'none',
       repeatGroupId: null,
       clusterId: null,
       aiConfidence: cls.confidenceScore,

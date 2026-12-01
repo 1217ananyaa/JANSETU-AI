@@ -41,9 +41,13 @@ describe('JANSETU AI REST API & Security Integration', () => {
     const created = await request(app).post('/api/grievances').send({
       description: 'My phone 9876543210 water supply pipeline broken in Bhopal ward',
       district: 'Bhopal',
+      zone: 'Kolar Ward Cluster',
+      isRepeat: true,
     });
     expect(created.status).toBe(201);
     expect(created.body.record.redactedDescription).not.toContain('9876543210');
+    expect(created.body.record.zone).toBe('Kolar Ward Cluster');
+    expect(created.body.record.isRepeat).toBe(true);
 
     const imported = await request(app).post('/api/grievances/import').send({
       format: 'csv',

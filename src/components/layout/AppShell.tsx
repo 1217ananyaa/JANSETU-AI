@@ -56,6 +56,7 @@ export const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) 
       title: t.groups.core,
       items: [
         { to: '/', label: t.nav.dashboard, icon: LayoutDashboard },
+        { to: '/complaint', label: t.nav.complaint, icon: MessageSquarePlus },
         { to: '/explorer', label: t.nav.explorer, icon: Database },
         { to: '/analyzer', label: t.nav.analyzer, icon: Sparkles },
       ],

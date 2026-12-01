@@ -10,7 +10,9 @@ export const CreateGrievanceSchema = z.object({
   zone: z.string().min(2).max(80).optional(),
   department: z.string().min(2).max(120).optional(),
   serviceCategory: z.string().min(2).max(80).optional(),
+  subcategory: z.string().min(2).max(100).optional(),
   priority: z.enum(['Critical', 'High', 'Medium', 'Low']).optional(),
+  isRepeat: z.boolean().optional(),
 });
 
 export const ImportDatasetSchema = z.object({

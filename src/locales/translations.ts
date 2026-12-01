@@ -16,6 +16,7 @@ export interface TranslationBundle {
   };
   nav: {
     dashboard: string;
+    complaint: string;
     explorer: string;
     analyzer: string;
     rootCauses: string;
@@ -95,6 +96,7 @@ export const TRANSLATIONS: Record<LanguageCode, TranslationBundle> = {
     },
     nav: {
       dashboard: 'Executive Dashboard',
+      complaint: 'Submit Complaint',
       explorer: 'Grievance Explorer',
       analyzer: 'AI Grievance Analyzer',
       rootCauses: 'Root-Cause Intelligence',
@@ -172,6 +174,7 @@ export const TRANSLATIONS: Record<LanguageCode, TranslationBundle> = {
     },
     nav: {
       dashboard: 'कार्यकारी डैशबोर्ड',
+      complaint: 'शिकायत दर्ज करें',
       explorer: 'शिकायत एक्सप्लोरर',
       analyzer: 'AI शिकायत विश्लेषक',
       rootCauses: 'मूल कारण बुद्धिमत्ता',

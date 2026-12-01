@@ -84,7 +84,9 @@ export const api = {
     zone?: string;
     department?: string;
     serviceCategory?: string;
+    subcategory?: string;
     priority?: string;
+    isRepeat?: boolean;
   }) =>
     requestWithFallback<{ record: GrievanceRecord; redactionCount: number }>(
       '/api/grievances',

@@ -33,6 +33,7 @@ export const GrievanceExplorerPage: React.FC = () => {
   // Form states
   const [newDesc, setNewDesc] = useState('');
   const [newDistrict, setNewDistrict] = useState('Bhopal');
+  const [newZone, setNewZone] = useState(MP_DISTRICTS[0]!.zones[0]!);
   const [newCategory, setNewCategory] = useState('Water supply');
   const [importFormat, setImportFormat] = useState<'csv' | 'json'>('csv');
   const [importText, setImportText] = useState(
@@ -365,6 +366,7 @@ export const GrievanceExplorerPage: React.FC = () => {
             createMutation.mutate({
               description: newDesc,
               district: newDistrict,
+              zone: newZone,
               serviceCategory: newCategory,
             });
           }}
@@ -384,7 +386,7 @@ export const GrievanceExplorerPage: React.FC = () => {
               className="w-full rounded-lg border border-[#E2E8F0] p-2.5 text-sm dark:border-slate-700 dark:bg-slate-900"
             />
           </div>
-          <div className="grid grid-cols-2 gap-3">
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
             <div>
               <label htmlFor="demo-district" className="mb-1 block text-xs font-semibold">
                 District
@@ -392,7 +394,12 @@ export const GrievanceExplorerPage: React.FC = () => {
               <select
                 id="demo-district"
                 value={newDistrict}
-                onChange={(e) => setNewDistrict(e.target.value)}
+                onChange={(e) => {
+                  const d = e.target.value;
+                  setNewDistrict(d);
+                  const meta = MP_DISTRICTS.find((m) => m.name === d);
+                  setNewZone(meta?.zones[0] ?? 'Central Zone');
+                }}
                 className="w-full rounded-lg border border-[#E2E8F0] p-2 text-sm dark:border-slate-700 dark:bg-slate-900"
               >
                 {MP_DISTRICTS.map((d) => (
@@ -400,6 +407,25 @@ export const GrievanceExplorerPage: React.FC = () => {
                     {d.name}
                   </option>
                 ))}
+              </select>
+            </div>
+            <div>
+              <label htmlFor="demo-zone" className="mb-1 block text-xs font-semibold">
+                Area / Zone
+              </label>
+              <select
+                id="demo-zone"
+                value={newZone}
+                onChange={(e) => setNewZone(e.target.value)}
+                className="w-full rounded-lg border border-[#E2E8F0] p-2 text-sm dark:border-slate-700 dark:bg-slate-900"
+              >
+                {(MP_DISTRICTS.find((m) => m.name === newDistrict)?.zones ?? ['Central Zone']).map(
+                  (z) => (
+                    <option key={z} value={z}>
+                      {z}
+                    </option>
+                  ),
+                )}
               </select>
             </div>
             <div>
